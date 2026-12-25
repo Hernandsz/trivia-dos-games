@@ -92,7 +92,32 @@ main button.go:disabled{background:#40312c;color:var(--dim);box-shadow:none}
 <script>
 // Cada pergunta: {g:"gênero", n:nível de 1 a 5, q:"texto", a:["CERTA","errada","errada","errada"]}
 // A resposta certa é sempre a primeira; o jogo embaralha na hora.
-const PERGUNTAS = [];
+const PERGUNTAS = [
+{"g":"Conhecimento geral","n":1,"q":"Qual é o maior oceano do mundo?","a":["Pacífico","Atlântico","Índico","Ártico"]},
+{"g":"Conhecimento geral","n":3,"q":"Qual é a capital da Austrália?","a":["Camberra","Sydney","Melbourne","Perth"]},
+{"g":"Conhecimento geral","n":4,"q":"Qual elemento químico tem o símbolo W?","a":["Tungstênio","Vanádio","Zinco","Ouro"]},
+{"g":"Anime","n":1,"q":"Qual fruta Luffy comeu em One Piece, segundo o que se acreditava no começo?","a":["Gomu Gomu no Mi","Mera Mera no Mi","Hie Hie no Mi","Ope Ope no Mi"]},
+{"g":"Anime","n":2,"q":"Qual é o nome do shinigami que acompanha Light em Death Note?","a":["Ryuk","Rem","Sidoh","Gelus"]},
+{"g":"Anime","n":3,"q":"Em Fullmetal Alchemist: Brotherhood, qual é o título de Roy Mustang?","a":["Alquimista das Chamas","Alquimista de Aço","Alquimista do Braço Forte","Alquimista do Gelo"]},
+{"g":"Fortnite","n":1,"q":"Qual é o objetivo do modo Battle Royale?","a":["Ser o último de pé","Capturar a bandeira","Plantar a bomba","Escoltar a carga"]},
+{"g":"Fortnite","n":2,"q":"Peely é uma skin de qual fruta?","a":["Banana","Morango","Abacaxi","Melancia"]},
+{"g":"Fortnite","n":4,"q":"Qual artista fez o show Astronomical dentro do jogo?","a":["Travis Scott","Marshmello","Ariana Grande","Eminem"]},
+{"g":"Hollow Knight","n":1,"q":"Qual é a arma do Cavaleiro?","a":["Um ferrão","Um machado","Um arco","Um martelo"]},
+{"g":"Hollow Knight","n":2,"q":"Quem vende mapas pelas áreas de Hallownest?","a":["Cornifer","Sly","Salubra","Quirrel"]},
+{"g":"Hollow Knight","n":3,"q":"Como se chama a versão de sonho do Falso Cavaleiro?","a":["Campeão Fracassado","Tirano da Alma","Defensor Branco","Parente Perdido"]},
+{"g":"Valorant","n":1,"q":"Como se chama o objeto que os atacantes plantam?","a":["Spike","C4","Núcleo","Bomba Radianita"]},
+{"g":"Valorant","n":2,"q":"Qual agente pode ressuscitar um aliado com a ultimate?","a":["Sage","Skye","Reyna","Killjoy"]},
+{"g":"Valorant","n":3,"q":"Quantas rodadas é preciso vencer numa partida competitiva sem prorrogação?","a":["13","12","15","16"]},
+{"g":"Overwatch 2","n":1,"q":"Qual herói usa um grande escudo e um martelo?","a":["Reinhardt","Roadhog","Winston","Orisa"]},
+{"g":"Overwatch 2","n":2,"q":"Qual heroína pode ressuscitar um aliado caído?","a":["Mercy","Ana","Moira","Kiriko"]},
+{"g":"Overwatch 2","n":3,"q":"Qual herói saca uma espada de dragão na ultimate?","a":["Genji","Hanzo","Kiriko","Reaper"]},
+{"g":"Jogos famosos","n":1,"q":"Qual é o nome do encanador de roupa verde da Nintendo?","a":["Luigi","Mario","Wario","Toad"]},
+{"g":"Jogos famosos","n":3,"q":"Qual é o nome do protagonista de The Witcher 3?","a":["Geralt","Vesemir","Dandelion","Eskel"]},
+{"g":"Jogos famosos","n":5,"q":"Em que ano o Tetris foi criado?","a":["1984","1989","1979","1991"]},
+{"g":"UCM até a fase 3","n":1,"q":"Qual é o nome do martelo de Thor?","a":["Mjölnir","Rompe-Tormentas","Gungnir","Hofund"]},
+{"g":"UCM até a fase 3","n":3,"q":"Em qual planeta Thanos sacrifica Gamora?","a":["Vormir","Titã","Morag","Xandar"]},
+{"g":"UCM até a fase 3","n":5,"q":"Qual é o último filme da fase 3?","a":["Homem-Aranha: Longe de Casa","Vingadores: Ultimato","Capitã Marvel","Homem-Formiga e a Vespa"]}
+];
 </script>
 <script>
 {
@@ -196,7 +221,7 @@ const nm=id=>names.get(id)||{nick:'Jogador',av:1};
 const rank=g=>`<ol class="rank">${(g.sc||[]).map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${sprite(nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${s[2]&&g.ph==='rev'?`<small>+${esc(s[2])}</small>`:''}${esc(Number(s[1]).toLocaleString('pt-BR'))}</span></li>`).join('')}</ol>`;
 function answer(i){const g=G();if(!g||g.ph!=='q'||ans?.rid===g.rid)return;const ms=Math.round(performance.now()-t0);if(ms>g.tm*1000)return;
   ans={rid:g.rid,i,ms};beep(520,.08);pub({ans});tick()}
-const link=()=>location.origin+location.pathname+'?v=2#'+sala;
+const link=()=>location.origin+location.pathname+'?v=3#'+sala;
 function home(){
   $('myspr').innerHTML=sprite(me.av)}
 function paint(){
