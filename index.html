@@ -158,11 +158,11 @@ body.arena3 main{display:block;max-width:min(1560px,calc((100vh - 120px)*1.78))}
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="perguntas.js?v=615a2d"></script>
 <script type="module">
-const v='9d9d34';try{await import('./jogos3d/nucleo.js?v='+v);await Promise.all(["p0","p1","p2","p3","p4","p5","p6","p7","p8","p9","tabuleiro"].map(p=>import('./jogos3d/'+p+'.js?v='+v).catch(e=>console.error('pacote',p,e))));ligaArena()}catch(e){console.error('arena',e)}
+const v='cebda4';try{await import('./jogos3d/nucleo.js?v='+v);await Promise.all(["p0","p1","p2","p3","p4","p5","p6","p7","p8","p9","tabuleiro"].map(p=>import('./jogos3d/'+p+'.js?v='+v).catch(e=>console.error('pacote',p,e))));ligaArena()}catch(e){console.error('arena',e)}
 </script>
 <script>
 {
-const VERSAO='9d9d34';
+const VERSAO='cebda4';
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const rnd=n=>Math.floor(Math.random()*n), shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
