@@ -92,6 +92,7 @@ body.jogo main{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr)
 @media(max-width:860px){body.jogo main{grid-template-columns:minmax(0,1fr)}#placar{order:-1;top:0;z-index:5;padding:8px;border-radius:0 0 14px 14px;box-shadow:none;overflow-x:auto}#placar h3{display:none}#placar ol{display:flex;gap:6px}#placar li{flex:none;grid-template-columns:auto 28px auto auto;padding:4px 8px;max-width:210px}#placar .spr{width:28px;height:28px}#placar li>b small{display:inline;margin-left:6px}#placar span small{display:none}.esp div{min-height:64px}}
 @media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.5)}.sobe{animation-duration:2.6s;animation-timing-function:step-end}}
 body.jogo header{max-width:1240px}.opts+p,.vt+p{margin-top:16px}#placar span small{white-space:nowrap}
+.md.pix canvas{background:#e9dccb}
 </style>
 </head>
 <body>
@@ -124,7 +125,7 @@ body.jogo header{max-width:1240px}.opts+p,.vt+p{margin-top:16px}#placar span sma
 </div><aside id="placar" hidden></aside></main>
 <p class="cred">Jogo feito por fã, sem ligação com as empresas dos jogos, animes e filmes citados. Imagens: Valorant-API, OverFast API, Fortnite-API, AniList, Steam e Flagcdn. Sons: prévias oficiais do iTunes.</p>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="perguntas.js?v=5ed3f4"></script>
+<script src="perguntas.js?v=4d7eb4"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -318,7 +319,9 @@ function monta(g){vivos.clear();const T=performance.now(),k=MG[g.mg],s={rid:g.ri
 function acaba(v){const s=mg;if(!s||s.fim)return;s.fim=true;s.res=v;ans={rid:s.rid,v};$('mst').textContent=v===null?'Você não pontuou nesta.':'Seu resultado: '+s.k.fmt(v)+'. Esperando os outros…';pub({ans});tick()}
 
 // ---- Perguntas com mídia ----
-const IM=new Map(); const img=u=>{if(!IM.has(u)){const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>live();i.onerror=()=>{i.bad=true;live()};i.src=u;IM.set(u,i)}return IM.get(u)};
+const IM=new Map(); const img=u=>{if(!IM.has(u)){const i=new Image();i.referrerPolicy='no-referrer';if(u.includes('fortnite-api.com'))i.crossOrigin='anonymous';i.onload=()=>live();i.onerror=()=>{i.bad=true;live()};i.src=u;IM.set(u,i)}return IM.get(u)};
+// Recorta as bordas vazias, para o personagem ocupar o quadro
+function corte(im){if(im._c)return im._c;const w=im.naturalWidth,h=im.naturalHeight;let c=[0,0,w,h];if(im.crossOrigin)try{const k=Math.min(1,256/Math.max(w,h)),o=document.createElement('canvas'),W=o.width=Math.round(w*k),H2=o.height=Math.round(h*k),x=o.getContext('2d');x.drawImage(im,0,0,W,H2);const p=x.getImageData(0,0,W,H2).data;let a=W,b=H2,e=0,f=0;for(let j=0;j<H2;j++)for(let i=0;i<W;i++)if(p[(j*W+i)*4+3]>170){a=Math.min(a,i);e=Math.max(e,i+1);b=Math.min(b,j);f=Math.max(f,j+1)}if(e>a&&f>b)c=[a/k,b/k,(e-a)/k,(f-b)/k]}catch{}return im._c=c}
 const audio=new Audio();audio.preload='auto';let tocando='';
 const toca=()=>{audio.volume=.75;audio.currentTime=0;audio.play().then(()=>{const b=$('play');if(b)b.textContent='Tocar de novo'},()=>{const b=$('play');if(b)b.textContent='Toque para ouvir'})};
 const mist=(w,s)=>{const R=prng(s*7919+3);R();let a=[...w].map((c,i)=>[R(),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);return a.every((x,i)=>w[x]===w[i])?a.reverse():a};
@@ -331,11 +334,11 @@ function midia(q,g){
 // Desenha o que muda com o tempo: pixels que se abrem, dicas, letras que se encaixam
 function live(){const g=sala&&G();if(!g||!['ler','q','rev'].includes(g.ph))return;const q=PERGUNTAS[g.q];if(!q)return;
   const f=g.ph==='ler'?0:g.ph==='rev'?1:Math.min(1,(performance.now()-t0)/(g.tm*1000)),c=$('mc');
-  if(c){const im=img(q.m),k=[f,im.complete,im.bad,g.ph,q.t].join();const passo=[7,9,12,16,22,30,44],b=passo[Math.min(6,Math.floor(f*7))],kk=[g.rid,im.naturalWidth,im.bad,g.ph==='rev',q.t==='pix'?b:0].join();
+  if(c){const im=img(q.m),k=[f,im.complete,im.bad,g.ph,q.t].join();const passo=[16,20,26,34,46,62,90],b=passo[Math.min(6,Math.floor(f*7))],kk=[g.rid,im.naturalWidth,im.bad,g.ph==='rev',q.t==='pix'?b:0].join();
     if(c._k!==kk){c._k=kk;const x=c.getContext('2d');if(im.bad){c.width=300;c.height=60;x.fillStyle='#cdbbae';x.font='600 17px Rubik,sans-serif';x.fillText('A imagem não carregou.',40,36)}
-      else if(im.naturalWidth){const r=im.naturalHeight/im.naturalWidth,s=Math.min(1,680/im.naturalWidth,360/im.naturalHeight),W=c.width=Math.round(im.naturalWidth*s),Hh=c.height=Math.round(im.naturalHeight*s);
-        if(q.t==='pix'&&g.ph!=='rev'){const o=document.createElement('canvas');o.width=b;o.height=Math.max(1,Math.round(b*r));const y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(im,0,0,o.width,o.height);x.imageSmoothingEnabled=false;x.drawImage(o,0,0,W,Hh)}
-        else{x.drawImage(im,0,0,W,Hh);if(q.t==='sil'&&g.ph!=='rev'){x.globalCompositeOperation='source-in';x.fillStyle='#17110f';x.fillRect(0,0,W,Hh)}}}}}
+      else if(im.naturalWidth){const [cx,cy,cw,ch]=corte(im),s=Math.min(im.crossOrigin?2:1,680/cw,360/ch),W=c.width=Math.round(cw*s),Hh=c.height=Math.round(ch*s),m=Math.max(cw,ch);
+        if(q.t==='pix'&&g.ph!=='rev'){const o=document.createElement('canvas');o.width=Math.max(1,Math.round(b*cw/m));o.height=Math.max(1,Math.round(b*ch/m));const y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(im,cx,cy,cw,ch,0,0,o.width,o.height);x.imageSmoothingEnabled=false;x.drawImage(o,0,0,W,Hh)}
+        else{x.drawImage(im,cx,cy,cw,ch,0,0,W,Hh);if(q.t==='sil'&&g.ph!=='rev'){x.globalCompositeOperation='source-in';x.fillStyle='#17110f';x.fillRect(0,0,W,Hh)}}}}}
   if(q.t==='dicas')document.querySelectorAll('[data-d]').forEach(e=>e.classList.toggle('on',g.ph==='rev'||f>=[0,.22,.5][e.dataset.d]));
   if(q.t==='anag'&&$('ana')){const w=q.a[0].replace(/ /g,''),o=mist(w,g.rid),fix=g.ph==='rev'?w.length:Math.floor(f*w.length*.65),resto=o.filter(i=>i>=fix);set($('ana'),[...w].map((ch,i)=>`<b class="${i<fix?'ok':''}">${esc(i<fix?ch:w[resto[i-fix]])}</b>`).join(''))}}
 
