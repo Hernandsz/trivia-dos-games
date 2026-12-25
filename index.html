@@ -170,12 +170,12 @@ const net={ls:[],host:false,cs:new Map(),all:[],code:'',me:'',seq:0,last:new Map
     for(const l of this.ls)if(l.connected)l.publish(t,s,{qos:1})},
   pic(to){const f=pics.get(pid);if(!this.code||!f)return;const s=JSON.stringify({s:this.me+'f',n:++this.seq,pid,f});for(const l of this.ls)if(l.connected)l.publish('trivia-dos-games/v2/'+this.code+'/f',s,{qos:1})},
   // Alguém novo na sala: reenvio minha foto para essa pessoa receber
-  greet(){let nw=false;for(const p of this.others())if(p.pid!==pid&&!this.met.has(p.pid)){this.met.add(p.pid);nw=true}if(nw){clearTimeout(this.gt);this.gt=setTimeout(()=>this.pic(),300+rnd(500))}},
+  greet(){let nw=false;for(const p of this.others()){const k=p.pid+p.ss;if(p.pid!==pid&&!this.met.has(k)){this.met.add(k);nw=true}}if(nw){clearTimeout(this.gt);this.gt=setTimeout(()=>this.pic(),300+rnd(500))}},
   send(){if(!this.code)return;if(!this.host)return this.tx({p:mine});
     if(!this.q)this.q=setTimeout(()=>{this.q=0;if(this.host)this.tx({all:[mine,...this.others()]})},40)},
   close(){this.run++;const ls=this.ls;this.ls=[];this.host=false;this.code='';this.cs.clear();this.last.clear();this.met.clear();this.all=[];clearTimeout(this.q);this.q=0;setTimeout(()=>ls.forEach(l=>l.end(true)),400)},
   // Descarta cópias repetidas (vêm dos dois servidores) e mensagens fora de ordem
-  open(code,topic,onUp,onMsg){this.close();const run=this.run;this.code=code;this.me=newId()+newId();
+  open(code,topic,onUp,onMsg){this.close();const run=this.run;this.code=code;mine.ss=this.me=newId()+newId();
     this.ls=SRV.map(u=>{const l=mqtt.connect(u,{clientId:'tdg'+newId()+newId(),connectTimeout:8000,reconnectPeriod:2000,keepalive:30});
       l.on('connect',()=>{if(run===this.run)l.subscribe(['trivia-dos-games/v2/'+code+topic,'trivia-dos-games/v2/'+code+'/f'],{qos:1},e=>{if(!e&&run===this.run)onUp()})});
       l.on('message',(_,b)=>{if(run!==this.run)return;let d;try{d=JSON.parse(b.toString())}catch{return}
@@ -185,7 +185,7 @@ const net={ls:[],host:false,cs:new Map(),all:[],code:'',me:'',seq:0,last:new Map
     const run=this.open(code,'/c',()=>{if(up)return this.send();up=true;clearTimeout(t);this.host=true;ok(code)},d=>{
       const p=d.p;if(!this.host||!p||typeof p!=='object'||!/^[a-z0-9]{6}$/.test(p.pid)||p.pid===pid)return;
       if(p.sala!==code){this.cs.delete(p.pid)}
-      else if(this.cs.has(p.pid)||this.cs.size<39)this.cs.set(p.pid,{at:Date.now(),p:{pid:p.pid,nick:String(p.nick||'').slice(0,16),av:Number(p.av)||1,sala:code,ans:p.ans?{rid:p.ans.rid,i:p.ans.i,ms:p.ans.ms}:null}});
+      else if(this.cs.has(p.pid)||this.cs.size<39)this.cs.set(p.pid,{at:Date.now(),p:{pid:p.pid,nick:String(p.nick||'').slice(0,16),av:Number(p.av)||1,ss:String(p.ss||'').slice(0,12),sala:code,ans:p.ans?{rid:p.ans.rid,i:p.ans.i,ms:p.ans.ms}:null}});
       this.send();
       tick();paint()});
     const t=setTimeout(()=>{if(!up&&run===this.run){this.close();fail()}},15000)},
@@ -232,7 +232,7 @@ const nm=id=>names.get(id)||{nick:'Jogador',av:1};
 const rank=g=>`<ol class="rank">${(g.sc||[]).map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${face(s[0],nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${s[2]&&g.ph==='rev'?`<small>+${esc(s[2])}</small>`:''}${esc(Number(s[1]).toLocaleString('pt-BR'))}</span></li>`).join('')}</ol>`;
 function answer(i){const g=G();if(!g||g.ph!=='q'||ans?.rid===g.rid)return;const ms=Math.round(performance.now()-t0);if(ms>g.tm*1000)return;
   ans={rid:g.rid,i,ms};beep(520,.08);pub({ans});tick()}
-const link=()=>location.origin+location.pathname+'?v=4#'+sala;
+const link=()=>location.origin+location.pathname+'?v=5#'+sala;
 function home(){
   $('myspr').innerHTML=face(pid,me.av)}
 function paint(){
