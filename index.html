@@ -30,7 +30,7 @@ main button.go:disabled{background:#40312c;color:var(--dim);box-shadow:none}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .who{display:flex;gap:12px;align-items:center}.who input{flex:1}
-.spr{width:48px;height:48px;flex:none;display:block}
+.spr{width:48px;height:48px;flex:none;display:block}img.spr{border-radius:22%;object-fit:cover;aspect-ratio:1}
 .room{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:10px 14px;margin-top:10px}
 .room span{flex:1;overflow-wrap:anywhere}
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin:18px 0}
@@ -69,7 +69,7 @@ main button.go:disabled{background:#40312c;color:var(--dim);box-shadow:none}
   <p>Quatro alternativas, todo mundo ao mesmo tempo. Acertou rápido, ganha mais. E vai ficando difícil.</p>
   <label for="nick">Seu apelido</label>
   <div class="who"><span id="myspr"></span><input id="nick" maxlength="16" autocomplete="off" placeholder="Como te chamam"></div>
-  <p class="row"><button class="alt" id="roll">Trocar bichinho</button><button id="make" class="go">Criar sala</button></p>
+  <p class="row"><button class="alt" id="pic">Usar foto</button><input type="file" id="file" accept="image/*" hidden><button class="alt" id="roll">Trocar bichinho</button><button id="make" class="go">Criar sala</button></p>
  </div>
  <svg class="pad" viewBox="0 0 440 300" role="img" aria-label="Controle de videogame">
   <path d="M220 60V22q0-14 14-14h70" fill="none" stroke="#6d0a15" stroke-width="9"/>
@@ -138,6 +138,14 @@ function sprite(seed){
   return `<svg class="spr" viewBox="0 0 8 8" fill="${c}" aria-hidden="true">${o}</svg>`}
 
 let me={nick:(store('nick')||'').slice(0,16),av:Number(store('av'))||1+rnd(1e9)}, sala=null, H=null, ans=null, cfg={g:null,tot:15,tm:20};
+// Foto de perfil: miniatura quadrada feita aqui no navegador; só vai para quem está na sala
+const okPic=s=>typeof s==='string'&&s.length<24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s);
+const pics=new Map(); {const f=store('foto');if(okPic(f))pics.set(pid,f)}
+const face=(id,av)=>pics.has(id)?`<img class="spr" alt="" src="${pics.get(id)}">`:sprite(av);
+async function shrink(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();
+  const s=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=144;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,144,144);x.imageSmoothingQuality='high';x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,144,144);
+  for(const q of [.85,.7,.5,.3]){const d=c.toDataURL('image/jpeg',q);if(okPic(d))return d}throw 0}finally{URL.revokeObjectURL(u)}}
 const names=new Map(); let mine={};
 function pub(p){Object.assign(mine,p);net.send();paint()}
 const raw=()=>[mine,...net.others()];
@@ -156,19 +164,22 @@ $('snd').onclick=()=>{snd=!snd;store('snd',snd?'1':'0');sndUi()};sndUi();
 // ---- Rede: tudo passa por servidores de mensagens públicos (MQTT), sem ligação direta entre jogadores ----
 // Cada página usa os dois servidores ao mesmo tempo: se um cair ou for bloqueado, o outro segura.
 const SRV=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const net={ls:[],host:false,cs:new Map(),all:[],code:'',me:'',seq:0,last:new Map(),at:0,run:0,q:0,
+const net={ls:[],host:false,cs:new Map(),all:[],code:'',me:'',seq:0,last:new Map(),met:new Set(),at:0,run:0,q:0,
   others(){return this.host?[...this.cs.values()].map(c=>c.p):this.all.filter(p=>p&&p.pid!==pid)},
   tx(d){const s=JSON.stringify({s:this.me,n:++this.seq,...d}),t='trivia-dos-games/v2/'+this.code+(this.host?'/h':'/c');
     for(const l of this.ls)if(l.connected)l.publish(t,s,{qos:1})},
+  pic(to){const f=pics.get(pid);if(!this.code||!f)return;const s=JSON.stringify({s:this.me+'f',n:++this.seq,pid,f});for(const l of this.ls)if(l.connected)l.publish('trivia-dos-games/v2/'+this.code+'/f',s,{qos:1})},
+  // Alguém novo na sala: reenvio minha foto para essa pessoa receber
+  greet(){let nw=false;for(const p of this.others())if(p.pid!==pid&&!this.met.has(p.pid)){this.met.add(p.pid);nw=true}if(nw){clearTimeout(this.gt);this.gt=setTimeout(()=>this.pic(),300+rnd(500))}},
   send(){if(!this.code)return;if(!this.host)return this.tx({p:mine});
     if(!this.q)this.q=setTimeout(()=>{this.q=0;if(this.host)this.tx({all:[mine,...this.others()]})},40)},
-  close(){this.run++;const ls=this.ls;this.ls=[];this.host=false;this.code='';this.cs.clear();this.last.clear();this.all=[];clearTimeout(this.q);this.q=0;setTimeout(()=>ls.forEach(l=>l.end(true)),400)},
+  close(){this.run++;const ls=this.ls;this.ls=[];this.host=false;this.code='';this.cs.clear();this.last.clear();this.met.clear();this.all=[];clearTimeout(this.q);this.q=0;setTimeout(()=>ls.forEach(l=>l.end(true)),400)},
   // Descarta cópias repetidas (vêm dos dois servidores) e mensagens fora de ordem
   open(code,topic,onUp,onMsg){this.close();const run=this.run;this.code=code;this.me=newId()+newId();
     this.ls=SRV.map(u=>{const l=mqtt.connect(u,{clientId:'tdg'+newId()+newId(),connectTimeout:8000,reconnectPeriod:2000,keepalive:30});
-      l.on('connect',()=>{if(run===this.run)l.subscribe('trivia-dos-games/v2/'+code+topic,{qos:1},e=>{if(!e&&run===this.run)onUp()})});
+      l.on('connect',()=>{if(run===this.run)l.subscribe(['trivia-dos-games/v2/'+code+topic,'trivia-dos-games/v2/'+code+'/f'],{qos:1},e=>{if(!e&&run===this.run)onUp()})});
       l.on('message',(_,b)=>{if(run!==this.run)return;let d;try{d=JSON.parse(b.toString())}catch{return}
-        if(!d||typeof d.s!=='string'||!Number.isFinite(d.n)||d.n<=(this.last.get(d.s)||0))return;this.last.set(d.s,d.n);onMsg(d)});
+        if(!d||typeof d.s!=='string'||!Number.isFinite(d.n)||d.n<=(this.last.get(d.s)||0))return;this.last.set(d.s,d.n);if('f' in d){if(/^[a-z0-9]{6}$/.test(d.pid)&&d.pid!==pid&&okPic(d.f)&&(pics.has(d.pid)||pics.size<60)){pics.set(d.pid,d.f);paint()}return}onMsg(d);this.greet()});
       l.on('error',()=>{});return l});return run},
   create(ok,fail){const code=Array.from({length:5},()=>ABC[rnd(ABC.length)]).join('');let up=false;
     const run=this.open(code,'/c',()=>{if(up)return this.send();up=true;clearTimeout(t);this.host=true;ok(code)},d=>{
@@ -218,12 +229,12 @@ function tick(){
 let seen='',t0=0,last='',beat=0;
 function set(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 const nm=id=>names.get(id)||{nick:'Jogador',av:1};
-const rank=g=>`<ol class="rank">${(g.sc||[]).map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${sprite(nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${s[2]&&g.ph==='rev'?`<small>+${esc(s[2])}</small>`:''}${esc(Number(s[1]).toLocaleString('pt-BR'))}</span></li>`).join('')}</ol>`;
+const rank=g=>`<ol class="rank">${(g.sc||[]).map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${face(s[0],nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${s[2]&&g.ph==='rev'?`<small>+${esc(s[2])}</small>`:''}${esc(Number(s[1]).toLocaleString('pt-BR'))}</span></li>`).join('')}</ol>`;
 function answer(i){const g=G();if(!g||g.ph!=='q'||ans?.rid===g.rid)return;const ms=Math.round(performance.now()-t0);if(ms>g.tm*1000)return;
   ans={rid:g.rid,i,ms};beep(520,.08);pub({ans});tick()}
-const link=()=>location.origin+location.pathname+'?v=3#'+sala;
+const link=()=>location.origin+location.pathname+'?v=4#'+sala;
 function home(){
-  $('myspr').innerHTML=sprite(me.av)}
+  $('myspr').innerHTML=face(pid,me.av)}
 function paint(){
   const inG=!!sala;$('home').hidden=inG;$('game').hidden=!inG;
   if(!inG)return home();
@@ -239,7 +250,7 @@ function paint(){
     const chip=(d,v,l,p)=>`<button class="chip" data-${d}="${esc(v)}" aria-pressed="${p}">${esc(l)}</button>`;
     set(V,`<h1>${H?'Sua sala está aberta':'Você entrou!'}</h1><p>${H?'Mande o link para seus amigos, ou passe o código.':'O jogo começa quando quem criou a sala mandar.'}</p>
     ${H?`<div class="row"><span class="big" style="font-size:44px">${esc(sala)}</span><button data-do="copy">Copiar link</button></div><p class="dim" id="lnk">${esc(link())}</p>`:''}
-    <div class="crew">${c.map(p=>`<div>${sprite(p.av)}${esc(nm(p.pid).nick)}${p.pid===pid?' (você)':''}</div>`).join('')}</div>
+    <div class="crew">${c.map(p=>`<div>${face(p.pid,p.av)}${esc(nm(p.pid).nick)}${p.pid===pid?' (você)':''}</div>`).join('')}</div>
     ${!gs.length?'<p><b>As perguntas ainda não chegaram.</b> Elas entram assim que os gêneros forem escolhidos.</p>':''}
     ${H?`${gs.length?`<label>Gêneros</label><div class="row">${gs.map(x=>chip('g',x,x,on.includes(x))).join('')}</div>`:''}
     <label>Perguntas</label><div class="row">${[10,15,20].map(x=>chip('tot',x,x,cfg.tot===x)).join('')}</div>
@@ -247,7 +258,7 @@ function paint(){
     <p class="row" style="margin-top:24px"><button class="go" data-do="start" ${gs.length?'':'disabled'}>Começar</button><button class="alt" data-do="leave">Fechar sala</button></p>`:'<button class="alt" data-do="leave">Sair</button>'}`)
   }else if(g.ph==='end'){
     const s=g.sc||[],o=[1,0,2];
-    set(V,`<div class="mid" style="padding:0"><h1>${esc(s[0]?nm(s[0][0]).nick:'Ninguém')} venceu!</h1><div class="pod">${o.map(i=>s[i]?`<div class="p${i+1}">${sprite(nm(s[i][0]).av)}<span>${esc(nm(s[i][0]).nick)}</span><b>${i+1}</b></div>`:'<div></div>').join('')}</div></div>${rank(g)}
+    set(V,`<div class="mid" style="padding:0"><h1>${esc(s[0]?nm(s[0][0]).nick:'Ninguém')} venceu!</h1><div class="pod">${o.map(i=>s[i]?`<div class="p${i+1}">${face(s[i][0],nm(s[i][0]).av)}<span>${esc(nm(s[i][0]).nick)}</span><b>${i+1}</b></div>`:'<div></div>').join('')}</div></div>${rank(g)}
     <p class="row">${H?'<button data-do="again">Jogar de novo</button>':''}<button class="alt" data-do="leave">Sair</button></p>`)
   }else if(!q||!Array.isArray(g.perm)){set(V,'<div class="mid"><h2>Versões diferentes</h2><p>Recarregue a página para pegar as perguntas novas.</p></div>')
   }else if(g.ph==='count'){
@@ -269,7 +280,9 @@ setInterval(()=>{tick();const b=$('bar'),g=sala&&G();if(!b||!g||g.ph!=='q')retur
 
 function ready(){me.nick=$('nick').value.trim();if(!me.nick){$('nick').focus();$('nick').placeholder='Escreva um apelido primeiro';return false}store('nick',me.nick);return true}
 $('nick').value=me.nick;$('nick').oninput=e=>{store('nick',e.target.value)};
-$('roll').onclick=()=>{me.av=1+rnd(1e9);store('av',me.av);home()};store('av',me.av);
+$('pic').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=await shrink(f);pics.set(pid,d);store('foto',d);home();$('net').textContent='Foto pronta. Seus amigos vão ver quando você entrar na sala.'}catch{$('net').textContent='Não consegui abrir essa imagem. Tente uma JPG ou PNG.'}};
+$('roll').onclick=()=>{pics.delete(pid);store('foto','');me.av=1+rnd(1e9);store('av',me.av);home()};store('av',me.av);
 const say=t=>{$('net').textContent=t}, busy=b=>{$('make').disabled=$('enter').disabled=b};
 $('make').onclick=()=>{if(!ready())return;busy(true);say('Criando a sala…');
   net.create(id=>{busy(false);say('');sala=id;ans=null;H={g:{id,ph:'lobby',rid:0},used:new Set(),t:0};pub({pid,nick:me.nick,av:me.av,sala,ans:null,g:{...H.g}})},()=>{busy(false);say('Não deu para criar a sala. Confira sua internet e tente de novo.')})};
