@@ -158,11 +158,11 @@ body.arena3 main{display:block;max-width:min(1560px,calc((100vh - 120px)*1.78))}
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="perguntas.js?v=615a2d"></script>
 <script type="module">
-const v='850f58';try{await import('./jogos3d/nucleo.js?v='+v);await Promise.all(["p0","p1","p2","p3","p4","p5","p6","p7","p8","p9"].map(p=>import('./jogos3d/'+p+'.js?v='+v).catch(e=>console.error('pacote',p,e))));ligaArena()}catch(e){console.error('arena',e)}
+const v='9d9d34';try{await import('./jogos3d/nucleo.js?v='+v);await Promise.all(["p0","p1","p2","p3","p4","p5","p6","p7","p8","p9","tabuleiro"].map(p=>import('./jogos3d/'+p+'.js?v='+v).catch(e=>console.error('pacote',p,e))));ligaArena()}catch(e){console.error('arena',e)}
 </script>
 <script>
 {
-const VERSAO='850f58';
+const VERSAO='9d9d34';
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const rnd=n=>Math.floor(Math.random()*n), shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -179,7 +179,7 @@ function sprite(seed){
     if(on&&!eye)o+=`<path d="M${x} ${y}h1.03v1.03h-1.03zM${7-x} ${y}h1.03v1.03h-1.03z"/>`}
   return `<svg class="spr" viewBox="0 0 8 8" fill="${c}" aria-hidden="true">${o}</svg>`}
 
-let me={nick:(store('nick')||'').slice(0,16),av:Number(store('av'))||1+rnd(1e9)}, sala=null, H=null, ans=null, cfg={g:null,tot:30,tm:15,dif:'Difícil',mini:3,modo:'trivia',rod:10,escolha:false,treino:true,fonte:'Os dois'};
+let me={nick:(store('nick')||'').slice(0,16),av:Number(store('av'))||1+rnd(1e9)}, sala=null, H=null, ans=null, cfg={g:null,tot:30,tm:15,dif:'Difícil',mini:3,modo:'trivia',rod:10,mapa:'',tabR:6,escolha:false,treino:true,fonte:'Os dois'};
 // Foto de perfil: miniatura quadrada feita aqui no navegador; só vai para quem está na sala
 const okPic=s=>typeof s==='string'&&s.length<24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s);
 const pics=new Map(); {const f=store('foto');if(okPic(f))pics.set(pid,f)}
@@ -284,13 +284,28 @@ const jogaMg=id=>{H.t=Date.now()+4500;put({ph:'mint',rid:H.g.rid+1,mg:id,seed:1+
 function startMini(){H.sc=new Map();H.st=new Map();H.i=-1;const ids=Object.keys(MG).filter(i=>catsOn().includes(catDe(i)));
   H.list=cfg.escolha?Array.from({length:cfg.rod},()=>({esc:1})):sorteia(ids,cfg.rod).map(mg=>({mg}));H.list.forEach((e,i)=>e.r=i+1);
   put({sc:[],vt:[],aw:[],tot:H.list.length,modo:'mini',v:VERSAO});next()}
-function start(){if(cfg.modo==='mini')return startMini();put({modo:'trivia'});const L=pick();if(!L.length)return;H.sc=new Map();H.st=new Map();
+// ---- Tabuleiro: as regras ficam em jogos3d/tabuleiro.js; aqui só anda a partida ----
+const tabP=(e,mais={})=>{H.tab=e;const T=ARENA.TAB;H.fim=Date.now()+T.tempo(e);H.t=H.fim+(TAB_QUEM(e)?18000:0);put({...mais,ph:'tab',tab:e})};
+const TAB_QUEM=e=>ARENA.TAB.opcoes(e).id;
+function startTab(){const T=ARENA.TAB;H.sc=new Map();H.st=new Map();H.fora=new Map();H.sacT=[];tabP(T.inicio(cfg.mapa||T.mapas[0].id,crew().slice(0,10).map(p=>({id:p.pid})),cfg.tabR,1+rnd(1e9)),{sc:[],vt:[],aw:[],modo:'tab',v:VERSAO,rid:H.g.rid+1,mg:null})}
+function tickTab(now){const T=ARENA.TAB,g=H.g;let e=H.tab;const c=crew();
+  for(const p of c){H.fora.delete(p.pid);const j=e.j.find(j=>j.id===p.pid);if(!j||j.x){const n=T.entra(e,{id:p.pid});if(n!==e)return tabP(n)}}
+  for(const j of e.j)if(!j.x&&!c.some(p=>p.pid===j.id)){if(!H.fora.has(j.id))H.fora.set(j.id,now);else if(now-H.fora.get(j.id)>25000){const n=T.sai(e,j.id);if(n!==e)return tabP(n)}}
+  if(e.f==='fim'){if(now>=H.fim+2500){H.t=0;const S=T.pontos(e);H.tab=null;put({ph:'end',rid:g.rid+1,tab:null,sc:S.map(s=>[s[0],s[1],s[2],0]),aw:[]})}return}
+  if(e.f==='mini'){if(now>=H.fim+300){if(!H.sacT.length)H.sacT=sorteia(Object.keys(MG).filter(i=>arenaOk?MG[i].arena:true),12);const id=H.sacT.shift();H.g={...H.g,tab:null,r:0};jogaMg(id)}return}
+  const id=TAB_QUEM(e),p=c.find(p=>p.pid===id),a=p?.ans;let ac=null;
+  if(a&&a.rid===g.rid&&a.v===e.n&&typeof a.x==='string')ac=a.x;
+  if(ac){const n=T.age(e,id,ac);if(n!==e)return tabP(n)}
+  if(now>=H.fim+(p?18000:3000)){const x=T.auto(e);const n=x?T.age(e,id,x):e;if(n!==e)return tabP(n)}}
+function tabLobby(chip){const T=ARENA.TAB,m=T.mapa(cfg.mapa||T.mapas[0].id);return`<p>Role o dado, compre troféus e atrapalhe seus amigos. Depois de cada rodada tem um minigame 3D.</p><label>Tabuleiro</label><div class="row">${T.mapas.map(x=>chip('mapa',x.id,x.nome,x.id===m.id)).join('')}</div><p class="dim">${esc(m.desc)}</p><label>Rodadas</label><div class="row">${[4,6,10,15].map(x=>chip('tabr',x,x,cfg.tabR===x)).join('')}</div>`}
+function start(){H.tab=null;if(cfg.modo==='tab'&&window.ARENA?.TAB)return startTab();if(cfg.modo==='mini')return startMini();put({modo:'trivia'});const L=pick();if(!L.length)return;H.sc=new Map();H.st=new Map();
   // Rodadas: perguntas, especiais (dobro / tudo ou nada) e minigames no meio
   H.list=[];L.forEach((q,i)=>{const n=i+1,x=n===L.length?'final':n%7===0?'risco':n%4===0?'dobro':'';H.list.push({q,n,x});
     if(cfg.mini&&n%cfg.mini===0&&n<L.length){if(!sacola.length)sacola=shuf(poolTrivia());H.list.push({mg:sacola.pop()})}});
   H.i=-1;put({sc:[],vt:[],aw:[],tot:L.length,v:VERSAO});next()}
 const stat=id=>{if(!H.st.has(id))H.st.set(id,{seq:0,best:0,ms:0,ok:0,mini:0});return H.st.get(id)};
-function next(){const e=H.list[++H.i],now=Date.now(),rid=(H.g.rid||0)+1;H.got=new Map();
+function next(){if(H.tab)return tabP(ARENA.TAB.premia(H.tab,H.pos||[]),{rid:H.g.rid+1,mg:null});
+  const e=H.list[++H.i],now=Date.now(),rid=(H.g.rid||0)+1;H.got=new Map();
   if(!e){H.t=0;const S=[...H.st],mx=(f)=>S.filter(([,s])=>f(s)>0).sort((a,b)=>f(b[1])-f(a[1]))[0],aw=[];
     const a=mx(s=>s.best),b=mx(s=>s.ok>2?1e6-s.ms/s.ok:0),c=mx(s=>s.mini),d=mx(s=>s.ok);
     if(d)aw.push(['Mais acertos',d[0],d[1].ok+' certas']);if(b)aw.push(['Dedo mais rápido',b[0],(b[1].ms/b[1].ok/1000).toFixed(1).replace('.',',')+' s em média']);if(a)aw.push(['Maior sequência',a[0],a[1].best+' seguidas']);if(c)aw.push(['Rei dos minigames',c[0],c[1].mini+(c[1].mini>1?' vitórias':' vitória')]);
@@ -304,7 +319,7 @@ const vale=lv=>1000+(lv-1)*250;
 function placar(ganho){for(const p of crew())if(!H.sc.has(p.pid))H.sc.set(p.pid,0);
   return[...H.sc].map(([id,s])=>{const w=ganho(id)||0,t=Math.max(0,s+w);H.sc.set(id,t);return[id,t,t-s,H.st.get(id)?.seq||0]}).sort((a,b)=>b[1]-a[1]).slice(0,40)}
 function tick(){
-  if(!H||!H.t)return;const now=Date.now(),g=H.g,late=now>=H.t;
+  if(!H||!H.t)return;const now=Date.now(),g=H.g,late=now>=H.t;if(g.ph==='tab')return tickTab(now);
   if(g.ph==='count'&&late){H.t=now+g.rt;put({ph:'ler'})}
   else if(g.ph==='ler'&&late){H.t0=now;H.t=now+g.tm*1000;put({ph:'q'})}
   else if(g.ph==='q'){
@@ -318,11 +333,11 @@ function tick(){
       H.t=now+8000;put({ph:'rev',sc,vt:[...H.got].map(([id,a])=>[id,a.i])})}
   }else if(g.ph==='mint'&&late){H.got=new Map();if(cfg.treino===false){H.t=now+2200;put({ph:'vale',rid:g.rid+1})}else{H.t=now+10000;put({ph:'treino',rid:g.rid+1})}}
   else if(g.ph==='treino'){for(const p of crew())if(p.ans?.rid===g.rid)H.got.set(p.pid,1);if(late||crew().every(p=>H.got.has(p.pid))){H.t=now+2200;put({ph:'vale',rid:g.rid+1})}}
-  else if(g.ph==='vale'&&late){H.got=new Map();H.t0=now;H.t=now+MG[g.mg].dur*1000+2500;put({ph:'mini'})}
+  else if(g.ph==='vale'&&late){H.got=new Map();H.t0=now;H.t=now+MG[g.mg].dur*1000+7000;put({ph:'mini'})}
   else if(g.ph==='mini'){const c=crew();
     for(const p of c){const a=p.ans;if(a&&a.rid===g.rid&&!H.got.has(p.pid)&&(a.v===null||Number.isFinite(a.v)))H.got.set(p.pid,[a.v,typeof a.x==='string'?a.x.slice(0,140):''])}
     if(c.every(p=>H.got.has(p.pid))||late){
-      const K=MG[g.mg];let r=[...H.got].map(([id,[v,x]])=>[id,v,x]).filter(e=>e[1]!==null);if(K.junta)r=K.junta(r);r.sort((a,b)=>b[1]-a[1]);const W=[2500,1800,1300,900,700];const pos=new Map();r.forEach(([id,v],i)=>(!K.zero||v>0)&&pos.set(id,i&&r[i-1][1]===v?pos.get(r[i-1][0]):i));
+      const K=MG[g.mg];let r=[...H.got].map(([id,[v,x]])=>[id,v,x]).filter(e=>e[1]!==null);if(K.junta)r=K.junta(r);r.sort((a,b)=>b[1]-a[1]);const W=[2500,1800,1300,900,700];const pos=new Map();r.forEach(([id,v],i)=>(!K.zero||v>0)&&pos.set(id,i&&r[i-1][1]===v?pos.get(r[i-1][0]):i));H.pos=[...pos];
       for(const [id,i] of pos)if(i===0&&c.length>1)stat(id).mini++;
       const sc=placar(id=>pos.has(id)?W[pos.get(id)]??500:0);H.t=now+(g.mg==='frase'?15000:9000);put({ph:'mrev',sc,vt:r.slice(0,40)})}}
   else if((g.ph==='rev'||g.ph==='mrev')&&late)next()}
@@ -676,7 +691,7 @@ function live(){const g=sala&&G();if(!g||!['ler','q','rev'].includes(g.ph))retur
   if(q.t==='anag'&&$('ana')){const w=q.a[0].replace(/ /g,''),o=mist(w,g.rid),fix=g.ph==='rev'?w.length:Math.floor(f*w.length*.65),resto=o.filter(i=>i>=fix);set($('ana'),[...w].map((ch,i)=>`<b class="${i<fix?'ok':''}">${esc(i<fix?ch:w[resto[i-fix]])}</b>`).join(''))}}
 
 // ---- Telas ----
-let busca='',filtro='Todos',seen='',t0=0,last='',beat=0,ord=[];
+let tabV=null,busca='',filtro='Todos',seen='',t0=0,last='',beat=0,ord=[];
 function set(el,h){if(el._h!==h){el._h=h;el.innerHTML=h;return true}}
 const nm=id=>names.get(id)||{nick:'Jogador',av:1};
 const num=v=>esc(Number(v).toLocaleString('pt-BR'));
@@ -693,7 +708,7 @@ function paint(){
   const inG=!!sala;$('home').hidden=inG;$('game').hidden=!inG;const B=$('placar');
   const g=inG&&G(),jogo=g&&!['lobby','end'].includes(g.ph)&&g.v===VERSAO;
   document.body.classList.toggle('jogo',!!jogo);B.hidden=!jogo;$('reag').hidden=!g;
-  if(!inG){audio.pause();window.ARENA?.fecha();mg=null;document.body.classList.remove('arena3');return home()}
+  if(!inG){audio.pause();window.ARENA?.fecha();tabV?.fecha();tabV=null;mg=null;document.body.classList.remove('arena3');return home()}
   const V=$('view'),c=crew();
   if(!g){set(V,'<div class="mid"><h2>A conexão com a sala caiu</h2><p>Tentando voltar. Se quem criou a sala saiu, vai precisar abrir uma sala nova.</p><button data-do="leave">Voltar ao início</button></div>');return}
   if(g.v&&g.v!==VERSAO){set(V,'<div class="mid"><h2>Seu jogo está desatualizado</h2><p>Quem criou a sala está com outra versão. Atualize para jogar junto.</p><button data-do="novo">Atualizar</button></div>');return}
@@ -709,8 +724,12 @@ function paint(){
     if(g.ph==='end')[523,523,784,1047].forEach((f,i)=>beep(f,.2,i*.16));
     if(g.ph!=='mini'&&g.ph!=='treino'){mg=null;window.ARENA?.fecha()}}
   if(jogo)set(B,placarHtml(g));
-  if(g.mg&&!MG[g.mg]&&['mint','treino','vale','mini','mrev'].includes(g.ph)){set(V,'<div class="mid"><h2>Carregando os minigames 3D…</h2><p>Se demorar muito, recarregue a página. Você volta para a mesma sala.</p></div>');seen='';return}
-  const tresD=['treino','mini'].includes(g.ph)&&!!MG[g.mg]?.arena;document.body.classList.toggle('arena3',tresD);if(tresD)B.hidden=true;
+  if(g.mg&&!MG[g.mg]&&['mint','treino','vale','mini','mrev'].includes(g.ph)){set(V,'<div class="mid"><h2>Carregando os minigames 3D…</h2><p>Se demorar muito, recarregue a página e toque em Entrar para voltar à sala.</p></div>');seen='';return}
+  const tresD=['treino','mini'].includes(g.ph)&&!!MG[g.mg]?.arena;document.body.classList.toggle('arena3',tresD||g.ph==='tab');if(tresD||g.modo==='tab')B.hidden=true;
+  if(g.ph!=='tab'&&tabV){tabV.fecha();tabV=null}
+  if(g.ph==='tab'){if(!window.ARENA?.TAB||!g.tab){set(V,'<div class="mid"><h2>Carregando o tabuleiro…</h2></div>');return}
+    if(set(V,'<div class="tab3" id="tab3"></div>')||!tabV){tabV?.fecha();tabV=ARENA.TAB.abre($('tab3'),{rosto,nick:id=>nm(id).nick,beep,esc,age:x=>{const g=G();if(g?.ph!=='tab')return;ans={rid:g.rid,v:g.tab.n,x};pub({ans});tick()}})}
+    const kt=g.tab.n+'|'+g.tab.j.map(p=>p.id+(pics.has(p.id)?1:0)+nm(p.id).nick).join();if(tabV.k!==kt){tabV.k=kt;tabV.mostra(g.tab,pid)}return}
   if(g.ph==='lobby'){
     const gs=genres(),on=cfg.g||gs,chip=(d,v,l,p)=>`<button class="chip" data-${d}="${esc(v)}" aria-pressed="${p}">${esc(l)}</button>`;
     set(V,`<h1>${H?'Sua sala está aberta':'Você entrou!'}</h1><p>${H?'Mande o link para seus amigos, ou passe o código.':'O jogo começa quando quem criou a sala mandar.'}</p>
@@ -734,13 +753,13 @@ function paint(){
     const s=g.sc||[],o=[1,0,2];
     set(V,`<div class="mid" style="padding:0"><h1>${esc(s[0]?nm(s[0][0]).nick:'Ninguém')} venceu!</h1><div class="pod">${o.map(i=>s[i]?`<div class="p${i+1}">${face(s[i][0],nm(s[i][0]).av)}<span>${esc(nm(s[i][0]).nick)}</span><b>${i+1}</b></div>`:'<div></div>').join('')}</div></div>
     ${(g.aw||[]).length?`<div class="aw">${g.aw.map(a=>`<div>${face(a[1],nm(a[1]).av)}<p><b>${esc(a[0])}</b><br>${esc(nm(a[1]).nick)}, ${esc(a[2])}</p></div>`).join('')}</div>`:''}
-    <ol class="rank">${s.map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${face(s[0],nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${num(s[1])}</span></li>`).join('')}</ol>
+    <ol class="rank">${s.map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${face(s[0],nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${g.modo==='tab'?`${num(s[1])} ${Number(s[1])===1?'troféu':'troféus'}, ${num(s[2])} ${Number(s[2])===1?'moeda':'moedas'}`:num(s[1])}</span></li>`).join('')}</ol>
     <p class="row">${H?'<button data-do="again">Jogar de novo</button>':''}<button class="alt" data-do="leave">Sair</button></p>`)
   }else if(g.ph==='esc'){const q=busca.toLowerCase(),L=Object.keys(MG).sort((a,b)=>!MG[a].arena-!MG[b].arena).filter(i=>(filtro==='Todos'||catDe(i)===filtro)&&(!q||norm(MG[i].nome).includes(norm(q))));
     if(!H)set(V,`<div class="mid"><p>Rodada ${esc(g.r)} de ${esc(g.tot)}</p><h2>Quem criou a sala está escolhendo o próximo minigame</h2></div>`);
     else{if(novo||!$('lista'))set(V,`<p>Rodada ${esc(g.r)} de ${esc(g.tot)}</p><h2>Escolha o próximo minigame</h2><div class="row" id="fil"></div><p class="row"><input id="busca" placeholder="Procurar pelo nome" autocomplete="off" style="flex:1 1 200px;width:auto"><button data-do="sorte">Sortear um</button><button class="alt" data-do="fim">Terminar partida</button></p><div class="esco" id="lista"></div>`)&&($('busca').value=busca,$('busca').oninput=e=>{busca=e.target.value;paint()});
       set($('fil'),['Todos',...cats()].map(x=>`<button class="chip" data-fil="${esc(x)}" aria-pressed="${filtro===x}">${esc(x)}</button>`).join(''));set($('lista'),L.map(i=>`<button data-esc1="${esc(i)}" class="${(H.foi||(H.foi=new Set)).has(i)?'foi':''}"><b>${esc(MG[i].nome)}</b><small>${esc(catDe(i))}</small></button>`).join('')||'<p>Nenhum minigame com esse nome.</p>')}
-  }else if(g.ph==='mint'){const m=MG[g.mg];set(V,`<div class="mid"><p>${g.r?`Minigame ${esc(g.r)} de ${esc(g.tot)}`:'Desafio bônus'}</p><div class="big">${esc(m.nome)}</div><p>${esc(m.como)}</p><h2>Prepare-se!</h2></div>`)
+  }else if(g.ph==='mint'){const m=MG[g.mg];set(V,`<div class="mid"><p>${g.modo==='tab'?'Minigame da rodada':g.r?`Minigame ${esc(g.r)} de ${esc(g.tot)}`:'Desafio bônus'}</p><div class="big">${esc(m.nome)}</div><p>${esc(m.como)}</p><h2>Prepare-se!</h2></div>`)
   }else if(g.ph==='vale'){set(V,`<div class="mid"><p>${esc(MG[g.mg].nome)}</p><div class="big">Agora vale!</div></div>`)
   }else if(g.ph==='mini'||g.ph==='treino'){const tr=g.ph==='treino';if(set(V,`${tr?`<div class="trn"><p><b>TREINO, não vale ponto.</b> ${esc(MG[g.mg].como)}</p><button data-do="pronto" id="pro">Estou pronto (Enter)</button></div>`:''}<div class="top"><span>${esc(MG[g.mg].nome)}</span><span id="mst"></span></div><div class="bar"><i id="bar"></i></div><div class="mini" data-r="${g.rid}"></div>`)||mg?.rid!==g.rid)monta(g)
   }else if(g.ph==='mrev'){const m=MG[g.mg],r=g.vt||[];set(V,`<h2>${r[0]?`${esc(nm(r[0][0]).nick)} mandou bem!`:'Ninguém pontuou'}</h2><p>${esc(m.nome)}</p>${m.certo?`<p class="certa">${esc(m.certo(g))}</p>`:''}<ol class="rank">${r.map((s,i)=>`<li class="${s[0]===pid?'me':''}"><span>${i+1}</span>${face(s[0],nm(s[0]).av)}<span>${esc(nm(s[0]).nick)}</span><span>${esc(m.fmt(Number(s[1])))}</span>${s[2]?`<p class="disse">${g.mg==='frase'?compara(String(s[2]),m.certo(g)):'Resposta: '+esc(s[2])}</p>`:''}</li>`).join('')}</ol>${H?'<button data-do="next">Continuar</button>':''}`)
@@ -807,7 +826,7 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
   if(!H)return;
   if(d.do==='start')start();else if(d.do==='next'&&['rev','mrev'].includes(H.g.ph))next();else if(d.do==='again')put({ph:'lobby',sc:[]});
   else if(d.g){const s=new Set(cfg.g||genres());s.has(d.g)?s.size>1&&s.delete(d.g):s.add(d.g);cfg.g=[...s];paint()}
-  else if(d.esc1){(H.foi||(H.foi=new Set)).add(d.esc1);jogaMg(d.esc1)}else if(d.do==='sorte'){const i=sorteia(Object.keys(MG).filter(i=>filtro==='Todos'?MG[i].arena||!arenaOk:catDe(i)===filtro),1)[0];H.foi=(H.foi||new Set).add(i);jogaMg(i)}else if(d.do==='fim'){H.i=H.list.length;next()}else if(d.fil){filtro=d.fil;paint()}else if(d.modo){cfg.modo=d.modo;paint()}else if(d.esc){cfg.escolha=d.esc==='1';paint()}else if(d.rod){cfg.rod=+d.rod;paint()}else if(d.tre){cfg.treino=d.tre==='1';paint()}else if(d.fonte){cfg.fonte=d.fonte;sacola=[];paint()}else if(d.cat){const s=new Set(catsOn());s.has(d.cat)?s.size>1&&s.delete(d.cat):s.add(d.cat);cfg.cats=[...s];paint()}else if(d.dif){cfg.dif=d.dif;paint()}else if(d.mini){cfg.mini=+d.mini;paint()}else if(d.tot){cfg.tot=+d.tot;paint()}else if(d.tm){cfg.tm=+d.tm;paint()}};
+  else if(d.esc1){(H.foi||(H.foi=new Set)).add(d.esc1);jogaMg(d.esc1)}else if(d.do==='sorte'){const i=sorteia(Object.keys(MG).filter(i=>filtro==='Todos'?MG[i].arena||!arenaOk:catDe(i)===filtro),1)[0];H.foi=(H.foi||new Set).add(i);jogaMg(i)}else if(d.do==='fim'){H.i=H.list.length;next()}else if(d.fil){filtro=d.fil;paint()}else if(d.modo){cfg.modo=d.modo;paint()}else if(d.mapa){cfg.mapa=d.mapa;paint()}else if(d.tabr){cfg.tabR=+d.tabr;paint()}else if(d.esc){cfg.escolha=d.esc==='1';paint()}else if(d.rod){cfg.rod=+d.rod;paint()}else if(d.tre){cfg.treino=d.tre==='1';paint()}else if(d.fonte){cfg.fonte=d.fonte;sacola=[];paint()}else if(d.cat){const s=new Set(catsOn());s.has(d.cat)?s.size>1&&s.delete(d.cat):s.add(d.cat);cfg.cats=[...s];paint()}else if(d.dif){cfg.dif=d.dif;paint()}else if(d.mini){cfg.mini=+d.mini;paint()}else if(d.tot){cfg.tot=+d.tot;paint()}else if(d.tm){cfg.tm=+d.tm;paint()}};
 $('view').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(b&&mg?.key){e.preventDefault();mg.key(b.dataset.k)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G()?.ph==='treino'){if(e.target.matches('input')){if(!e.target.value){e.preventDefault();pronto()}return}if(!(G().mg==='balao'&&mg&&!mg.fim&&mg.v)){e.preventDefault();return pronto()}}
   if(e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toUpperCase();
