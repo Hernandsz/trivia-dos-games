@@ -1,5 +1,5 @@
 // Cada linha: g gênero, n nível (1 a 5), q pergunta, a alternativas (a PRIMEIRA é a certa), t tipo, m mídia
-const PERGUNTAS_V="4d7eb4";
+const PERGUNTAS_V="615a2d";
 const PERGUNTAS=[
 {"g":"Hollow Knight","n":1,"q":"Qual moeda se usa em Hallownest?","a":["Geo","Rosários","Almas","Rúpias"]},
 {"g":"Hollow Knight","n":1,"q":"Como se chama a cidade na superfície, onde a aventura começa?","a":["Dirtmouth","Caminho Verde","Ninho Profundo","Hallownest"]},
