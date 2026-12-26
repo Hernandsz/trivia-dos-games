@@ -1,0 +1,175 @@
+/* caderno.css: tudo preso a .cad (caderno), .cam (câmera) e .cad-aviso */
+.cad,.cam,.cad-aviso{--papel:#f5edd9;--tinta:#2b2118;--couro:#2a1c14;--couro2:#3a281c;--claro:#f0e2c6;--latao:#dcb468;--fio:rgba(220,180,104,.28);font:500 16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--claro);box-sizing:border-box}
+.cad *,.cam *{box-sizing:border-box}
+.cad[hidden],.cam[hidden],.cad [hidden],.cam [hidden]{display:none!important}
+.cad{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 20%,#4a3424,#1c120c 85%);user-select:none;-webkit-user-select:none;overscroll-behavior:none;cursor:default}
+.cad button,.cam button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+.cad button:focus-visible,.cam button:focus-visible,.cad input:focus-visible{outline:3px solid #8fc4ff;outline-offset:1px}
+.cad button:disabled{opacity:.35;cursor:default}
+.cad h2,.cad h3,.cad h4{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:700;color:var(--latao)}
+.cad h3{font-size:18px}
+.cad svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cad-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;height:42px;border-radius:7px;white-space:nowrap}
+.cad-b:hover:not(:disabled){background:rgba(255,236,200,.13)}
+.cad .cad-b[aria-pressed=true]{background:var(--latao);color:#24170d}
+.cad .cad-b.rot{padding:0 13px}
+.cad .cad-b.forte{background:var(--latao);color:#24170d;font-weight:650}
+.cad .cad-b.forte:hover{background:#ecca86}
+.cad .cad-b.perigo:hover{background:#8e2f22;color:#fff}
+.cad-b.larga{width:100%;border:1px dashed var(--fio)}
+.cad .cad-b.discreto{width:100%;height:auto;min-height:38px;padding:6px 8px;font-size:14px;color:#cdb994;white-space:normal;text-align:left;justify-content:flex-start}
+.cad-b.letra{padding:0 12px;font-weight:650}
+.so-cel{display:none}
+
+.cad-topo{display:flex;align-items:flex-end;gap:12px;padding:8px 12px 0;background:var(--couro);border-bottom:3px solid var(--papel);flex:none}
+.cad-abas{display:flex;gap:5px;min-width:0}
+.cad .cad-aba{position:relative;height:44px;padding:0 20px;border-radius:9px 9px 0 0;background:#7a5b3c;color:#fff3dc;font:600 17px Georgia,serif;white-space:nowrap}
+.cad .cad-aba[data-aba=amigos]{background:#4d6554}
+.cad .cad-aba[data-aba=mural]{background:#7c4a3a}
+.cad .cad-aba:hover{filter:brightness(1.15)}
+.cad .cad-aba[aria-selected=true]{background:var(--papel);color:var(--tinta);filter:none}
+.cad-aba .curto,.cad-aba i{display:none}
+.cad-aba.novo i{display:block;position:absolute;top:6px;right:7px;width:10px;height:10px;border-radius:50%;background:#ffd257;box-shadow:0 0 0 2px #24170d}
+.cad-acoes{display:flex;align-items:center;gap:4px;margin-left:auto;padding-bottom:5px}
+.cad-zoom{display:flex;align-items:center;margin:0 8px;border:1px solid var(--fio);border-radius:8px}
+.cad .cad-pct{min-width:54px;height:40px;font-variant-numeric:tabular-nums}
+.cad[data-aba=amigos] [data-a=desfazer],.cad[data-aba=amigos] [data-a=refazer],.cad[data-aba=amigos] .cad-ferr{display:none}
+
+.cad-corpo{position:relative;flex:1;display:flex;min-height:0}
+.cad-ferr{display:flex;flex-direction:column;gap:4px;padding:10px 7px;background:var(--couro);overflow:auto;scrollbar-width:none;flex:none}
+.cad-ferr .cad-b{width:46px;height:46px;flex:none}
+.cad-lado{width:216px;flex:none;padding:14px 10px;background:rgba(24,15,9,.55);overflow:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:#6b5138 transparent}
+.cad-lado h3{padding:0 6px}
+.cad-lado .fim{margin-top:auto;padding-top:14px}
+.cad-pags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cad-pags li{border-radius:7px}
+.cad-pags li[aria-current]{background:var(--papel);color:var(--tinta)}
+.cad-pags .nome{display:flex;gap:9px;width:100%;padding:10px;text-align:left;align-items:baseline;border-radius:7px}
+.cad-pags li:not([aria-current]) .nome:hover{background:rgba(255,236,200,.1)}
+.cad-pags b{font:700 15px Georgia,serif;opacity:.65;min-width:15px}
+.cad-pags .nome span{overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;user-select:none}
+.cad-pags .acoes{display:flex;justify-content:space-between;padding:0 6px}
+.cad-pags .acoes .cad-b:hover{background:rgba(60,35,10,.14)}
+.cad-pags .papel{display:flex;padding:2px 6px 8px;gap:2px}
+.cad .papel button{flex:1 1 auto;font-size:12.5px;padding:6px 4px;border-radius:5px}
+.cad .papel button[aria-pressed=true]{background:rgba(60,35,10,.16);font-weight:700}
+.cad .amigo{display:flex;align-items:center;gap:10px;padding:10px;border-radius:7px;text-align:left}
+.cad .amigo i{width:13px;height:13px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.35);flex:none}
+.cad .amigo span{overflow:hidden;text-overflow:ellipsis}
+.cad button.amigo:hover{background:rgba(255,236,200,.1)}
+.cad .amigo[aria-pressed=true]{background:rgba(255,236,200,.17);font-weight:700}
+.cad .amigo.fixo{padding:6px 10px}
+.cad .nada{margin:0;padding:0 8px;color:#d6c4a2;font-size:15px}
+
+.cad-mesa{position:relative;flex:1;min-width:0;overflow:hidden}
+.cad-mesa canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cad-base{pointer-events:none}
+.cad-vazio{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:min(80%,440px);margin:0;text-align:center;pointer-events:none;font:italic 20px/1.45 Georgia,serif;color:#6b5a44}
+.cad-vazio:empty{display:none}
+.cad[data-aba=mural] .cad-vazio{color:#3e2814}
+.cad[data-aba=amigos] .cad-vazio{color:var(--claro)}
+.cad-ta{position:absolute;left:0;top:0;transform-origin:0 0;border:0;outline:2px solid #1769c2;outline-offset:5px;resize:none;overflow:hidden;margin:0;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.cad-barra{position:absolute;left:0;right:0;bottom:12px;margin:0 auto;width:fit-content;display:flex;align-items:center;gap:6px;max-width:calc(100% - 20px);padding:6px 8px;border-radius:11px;background:var(--couro);border:1px solid var(--fio);box-shadow:0 6px 22px rgba(0,0,0,.5);overflow-x:auto;scrollbar-width:none}
+.cad-barra>*{flex:none}
+.cad .dica{padding:0 8px;color:#dfcda9;font-size:15px}
+.cad-cores,.cad-esp{display:flex;gap:4px;align-items:center}
+.cad-esp{border-left:1px solid var(--fio);padding-left:6px}
+.cad .cad-cor{width:34px;height:34px;border-radius:50%;background:var(--c);border:2px solid rgba(255,255,255,.5)}
+.cad .cad-cor[aria-pressed=true]{box-shadow:0 0 0 2px var(--couro),0 0 0 5px var(--latao)}
+.cad-cores{padding:0 5px;gap:8px}
+.cad .cad-esp button{width:40px;height:40px;border-radius:7px;display:grid;place-items:center}
+.cad .cad-esp button:hover{background:rgba(255,236,200,.13)}
+.cad-esp i{border-radius:50%;background:currentColor;max-width:26px;max-height:26px}
+.cad .cad-esp button[aria-pressed=true]{background:var(--latao);color:#24170d}
+
+.cad-gaveta{display:none;width:310px;flex:none;flex-direction:column;gap:10px;padding:12px;background:var(--couro2);border-left:1px solid var(--fio);overflow:auto;scrollbar-width:thin;scrollbar-color:#7d6144 transparent}
+.cad.gav .cad-gaveta{display:flex}
+.cad-gaveta .cab{display:flex;align-items:center;justify-content:space-between}
+.cad-gaveta .conta{margin:0;font-size:15px;color:#d6c4a2}
+.cad-gaveta .perto{color:#ffcf70;font-weight:650}
+.cad .fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cad .fotos figure{margin:0;background:#fbf8f0;color:var(--tinta);padding:5px;border-radius:2px;box-shadow:0 3px 8px rgba(0,0,0,.4);min-width:0}
+.cad .fotos .img{display:block;width:100%;aspect-ratio:4/3;background:#2b241d;overflow:hidden}
+.cad .fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.cad .fotos figcaption{font-size:14px;padding:5px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cad .fotos .acoes{display:flex;justify-content:space-between}
+.cad .fotos .cad-b{min-width:38px;height:38px}
+.cad .fotos .cad-b:hover{background:rgba(60,35,10,.14)}
+.cad input{font:inherit;width:100%;height:44px;padding:0 12px;border-radius:7px;border:1px solid #a98955;background:#fffaf0;color:var(--tinta);user-select:text;-webkit-user-select:text}
+.cad .docs{display:flex;flex-direction:column;gap:10px}
+.cad article{background:#efe3c4;color:var(--tinta);border-radius:3px;padding:11px 12px 6px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.cad article h4{color:var(--tinta);font-size:17px}
+.cad article p{margin:5px 0;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cad mark{background:#ffdb4d;color:inherit}
+.cad article .acoes{display:flex;gap:4px}
+.cad article .cad-b:hover{background:rgba(60,35,10,.14)}
+
+.cad-modal{position:absolute;inset:0;display:none;place-items:center;background:rgba(12,7,4,.68);z-index:5;padding:16px}
+.cad-modal.on{display:grid}
+.cad-modal .cx{max-width:100%;max-height:100%;background:var(--couro2);border:1px solid var(--fio);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 50px rgba(0,0,0,.6);min-height:0}
+.cad-modal .pq{width:430px}
+.cad-modal .dc{width:760px;background:#efe3c4;color:var(--tinta);border-radius:3px}
+.cad-modal .dc h2{color:var(--tinta)}
+.cad-modal .dc .dica{color:#5d4a34;flex:1}
+.cad-modal p{margin:0}
+.cad-modal .txt{white-space:pre-wrap;overflow:auto;font:19px/1.6 Georgia,serif;user-select:text;-webkit-user-select:text;cursor:text;overflow-wrap:anywhere;min-height:0}
+.cad-modal .grande{display:block;max-width:min(1000px,100%);max-height:68vh;min-height:0;object-fit:contain;border:8px solid #fbf8f0}
+.cad-modal .bts{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;flex:none}
+.cad-modal .pq .cad-b{border:1px solid var(--fio)}
+
+.cad-aviso{position:fixed;left:50%;top:72px;transform:translate(-50%,-14px);z-index:5200;max-width:min(560px,92vw);padding:11px 18px;border-radius:9px;background:#fff3d6;color:#2b2118;font-weight:600;box-shadow:0 8px 26px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;text-align:center}
+.cad-aviso.on{opacity:1;transform:translate(-50%,0)}
+
+/* câmera */
+.cam{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;overflow:hidden;pointer-events:none;text-shadow:0 1px 3px #000;user-select:none}
+.cam .quadro{position:relative;box-shadow:0 0 0 100vmax rgba(0,0,0,.72),inset 0 0 90px rgba(0,0,0,.5)}
+.cam .quadro i{position:absolute;width:44px;height:44px;border:3px solid #fff;filter:drop-shadow(0 0 2px #000)}
+.cam .quadro i:nth-child(1){left:18px;top:18px;border-right:0;border-bottom:0}
+.cam .quadro i:nth-child(2){right:18px;top:18px;border-left:0;border-bottom:0}
+.cam .quadro i:nth-child(3){left:18px;bottom:18px;border-right:0;border-top:0}
+.cam .quadro i:nth-child(4){right:18px;bottom:18px;border-left:0;border-top:0}
+.cam .quadro b{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid rgba(255,255,255,.75);border-radius:50%}
+.cam .info{position:absolute;top:30px;left:50%;transform:translateX(-50%);display:flex;gap:26px;font-weight:650;font-size:17px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cam .perto{color:#ffcf70}
+.cam .botoes{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;pointer-events:auto}
+.cam .botoes button{min-width:50px;height:50px;border-radius:25px;background:rgba(20,13,8,.78);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:22px}
+.cam .botoes .obt{width:70px;height:70px;border-radius:50%;background:#fff;border:5px solid #24170d;box-shadow:0 0 0 3px #fff}
+.cam .botoes .obt:active{background:#dcb468}
+.cam .botoes .sair{font-size:16px;padding:0 16px}
+.cam .ajuda{position:absolute;bottom:18px;margin:0;color:#fff;font-size:16px;text-align:center}
+.cam .polar{position:absolute;right:26px;bottom:60px;width:210px;padding:8px 8px 10px;background:#fbf8f0;color:#2b2118;text-shadow:none;pointer-events:auto;box-shadow:0 8px 26px rgba(0,0,0,.6);transform:rotate(2deg);animation:cad-cai .35s ease-out}
+.cam .polar img{display:block;width:100%;max-height:200px;object-fit:cover;margin-bottom:7px}
+.cam .polar input{width:100%;height:38px;font:inherit;font-size:16px;padding:0 8px;border:1px solid #a98955;background:#fff;color:#2b2118}
+.cam .clarao{position:absolute;inset:0;background:#fff;opacity:0}
+.cam .clarao.on{animation:cad-clarao .5s ease-out}
+@keyframes cad-clarao{0%{opacity:.95}100%{opacity:0}}
+@keyframes cad-cai{from{transform:translateY(-40px) rotate(-5deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cam .clarao.on{animation-duration:.2s;animation-name:cad-suave}.cam .polar{animation:none}@keyframes cad-suave{0%{opacity:.35}100%{opacity:0}}}
+
+@media (max-width:1280px){.cad-lado{width:204px;padding:14px 8px}.cad .papel button{font-size:12px;padding:6px 2px}.cad-topo .rot span{display:none}.cad-topo .cad-b.rot{padding:0}}
+@media (max-width:1000px){.cad-aba .longo{display:none}.cad-aba .curto{display:inline}.cad .cad-aba{padding:0 14px}}
+@media (max-width:760px),(max-height:480px){
+ .so-cel{display:inline-flex}
+ .cad-topo{gap:4px;padding:4px 4px 0}
+ .cad .cad-aba{height:42px;padding:0 10px;font-size:15px}
+ .cad-aba .longo{display:none}.cad-aba .curto{display:inline}
+ .cad-acoes{gap:0;padding-bottom:0}
+ .cad-zoom{display:none}
+ .cad-lado{position:absolute;inset:0 auto 0 0;width:min(280px,84vw);z-index:4;background:var(--couro);display:none;box-shadow:12px 0 30px rgba(0,0,0,.5)}
+ .cad.lado .cad-lado{display:flex}
+ .cad-gaveta{position:absolute;inset:0;width:auto;z-index:4;border:0}
+ .cad-ferr{padding:4px}
+ .cad-ferr .cad-b{width:42px;height:42px}
+ .cam .ajuda{display:none}.cam .botoes{bottom:22px}.cam .polar{width:130px;right:12px;bottom:120px}
+}
+@media (max-width:760px){
+ .cad-corpo{flex-direction:column-reverse}
+ .cad-ferr{flex-direction:row;justify-content:space-between;overflow-x:auto;overflow-y:hidden;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .cad-ferr .cad-b{flex:1 1 0;min-width:0;height:46px}
+ .cad-barra{gap:3px;padding:5px}.cad-cores{gap:5px;padding:0 3px}.cad .cad-cor{width:28px;height:28px}.cad-esp{gap:0;padding-left:3px}.cad .cad-esp button{width:31px}.cad-esp i{max-width:18px;max-height:18px}
+ .cad-topo{flex-wrap:wrap}
+ .cad-acoes{order:-1;width:100%;margin:0}
+ .cad-acoes .fechar{margin-left:auto}
+ .cad-topo{position:relative}.cad-topo>.so-cel{position:static}
+ .cad .cad-aba{flex:1}.cad-abas{flex:1}
+}
